@@ -1,6 +1,25 @@
 # Heating Fault Lab
 
-How much can room temperature tell us about a stuck-open heating valve? This project separates two questions. How many distinct fault events trigger a new alarm? How often do new alarms start outside the fault windows?
+**A detector caught 598 of 600 simulated faults and still raised 1,096 alerts outside fault windows.** I tested why a high event hit rate can hide an unusable alarm burden. [Explore the results](https://sunknight0328.github.io/#heat) or [inspect all 100 runs](stress.csv).
+
+## What a single day of calibration buys
+
+The AI-assisted [stress test](stress.py) adds a fixed +0.6 °C bias to a simulated coil sensor. A correction estimates the mean residual over a known fault-free commissioning day and subtracts it from later readings. This calibration never sees a scored event.
+
+| Synthetic coil measurement | Correction | Events detected | Other alarm starts | Starts per 100 reference hours |
+| --- | --- | ---: | ---: | ---: |
+| No offset | None | 600 / 600 | 14 | 0.046 |
+| No offset | Day one | 600 / 600 | 16 | 0.053 |
+| Offset present on day one | None | 598 / 600 | 1,096 | 3.638 |
+| Offset present on day one | Day one | 600 / 600 | 16 | 0.053 |
+| Offset begins on day eight | None | 599 / 600 | 580 | 1.925 |
+| Offset begins on day eight | Day one | 599 / 600 | 633 | 2.101 |
+
+**The timing matters.** With a bias present from commissioning, one day of centring removed 1,080 reference alarms. When the same bias appeared a week later, the correction added 53. A one-time adjustment cannot track a later change. The identical corrected counts for a constant offset and no offset follow from subtracting the mean. They do not demonstrate robustness to arbitrary sensor drift.
+
+Run `python stress.py` after installing NumPy to regenerate [stress.csv](stress.csv). Seeds 0–99 vary weather and measurement noise while repeating the same six injection windows. Every method discards the first test day, resets alarm state and scores the same remaining 13 days. Each row above pools 30,125 reference hours. These are 100 simulated sequences with a shared design, not 600 independent buildings. The original single-seed example below keeps all 14 test days.
+
+The study also isolates the input change. Room temperature detected 50/600 events. On the coil, dropping the command from the regression still detected 600/600. The generator computes the command from the other predictors, so it provides little extra information here.
 
 ## Research context
 
